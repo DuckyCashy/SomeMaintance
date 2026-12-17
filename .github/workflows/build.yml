@@ -12,18 +12,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      # Download an archive instead of using actions/checkout. The repository's
+      # SHA-256 Git object format is incompatible with checkout's SHA-1 init.
+      - name: Download source archive
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip" \
+            --output source.zip
+          mkdir source
+          unzip -q source.zip -d source
+          cp -a source/*/. .
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+
       - name: Build and test
         run: gradle clean build --no-daemon
