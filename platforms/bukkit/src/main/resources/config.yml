@@ -1,0 +1,23 @@
+maintenance:
+  enabled: false
+  reason: "The server is currently undergoing maintenance."
+  scheduled-end: ""
+  enabled-at: ""
+  kick-existing: true
+messages:
+  kick: |-
+    &c&lServer Maintenance
+
+    &7The server is currently being worked on.
+    &7Reason: &f{reason}
+    &7Please try again later.
+  enabled: "&aMaintenance enabled. &7{reason}"
+  disabled: "&aMaintenance disabled."
+  expired: "&aMaintenance has ended."
+  reloaded: "&aSomeMaintance configuration reloaded."
+  no-permission: "&cYou don't have permission to do that."
+motd:
+  enabled: true
+  text: "&c&lMAINTENANCE &7| &fPlease try again later."
+whitelist:
+  uuids: []
