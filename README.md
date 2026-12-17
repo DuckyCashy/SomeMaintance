@@ -1,161 +1,80 @@
-<p align="center">
-  <img src="YOUR_IMAGE_URL_HERE" alt="SomeMaintance logo" width="15%">
-</p>
+# SomeMaintance
 
-<h1 align="center">SomeMaintance</h1>
-
-<p align="center">
-  A customizable Minecraft maintenance-mode project with the goal of supporting multiple server platforms, loaders, and proxies.
-</p>
-
-<p align="center">
-  <a href="https://github.com/DuckyCashy/SomeMaintance"><img alt="GitHub Repository" src="https://img.shields.io/badge/GitHub-Repository-181717?logo=github&logoColor=white"></a>
-  <img alt="Version" src="https://img.shields.io/badge/Version-27.1-blue">
-  <img alt="Status" src="https://img.shields.io/badge/Status-In%20Development-orange">
-  <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-blue">
-</p>
+A customizable Minecraft maintenance system with a shared core and platform adapters.
 
 > [!WARNING]
-> **SomeMaintance is still in development.** The project is not ready for production use. Features, configuration options, and platform integrations may change before the first stable release.
+> SomeMaintance is still in development. The first adapter is an initial Bukkit implementation and needs testing on real servers. Do not use it as your only access-control mechanism on a production network.
 
-## What it does
+## Implemented in the initial Bukkit adapter
 
-SomeMaintance is being developed to make it easier to temporarily restrict access to a Minecraft server while maintenance or updates are taking place.
+- Enable and disable maintenance without stopping the server.
+- Deny new connections while maintenance is active.
+- Permission bypass with `somemaintance.bypass`.
+- UUID whitelist, including offline players.
+- Optionally kick existing non-whitelisted players when maintenance starts.
+- Configurable reason and kick messages.
+- Timed maintenance and automatic expiration (`/sm on 30m reason`).
+- Configurable maintenance server-list MOTD.
+- Persist state and whitelist in `config.yml`.
+- Reload configuration and saved state.
 
-The goal is to provide one consistent maintenance system across as many Minecraft platforms as possible, instead of maintaining completely separate projects for every platform.
+## Planned / not yet implemented
 
-### Planned features
+Dedicated Folia scheduler support; Fabric, Forge, NeoForge, Quilt, Sponge, Velocity, BungeeCord, Waterfall, and Minestom adapters; scheduled start times; proxy synchronization; rich text components; server icon changes; web/API controls; cross-server storage.
 
-- **Maintenance Mode** - Enable or disable maintenance without shutting down the server.
-- **Custom Kick Messages** - Show players a configurable message when maintenance is enabled.
-- **Maintenance Whitelist** - Allow selected players to join while the server is under maintenance.
-- **Permission Bypass** - Let authorized players bypass maintenance restrictions.
-- **Maintenance Reasons** - Set a reason that can be displayed to players.
-- **Scheduled Maintenance** - Automatically enable maintenance at a configured time.
-- **Automatic Expiration** - Automatically disable maintenance after a configured duration.
-- **Custom Server List MOTD** - Display a maintenance message in the multiplayer server list.
-- **Multi-Platform Support** - Share common maintenance logic across different server platforms and loaders.
-- **Customizable Configuration** - Keep messages and behavior configurable.
-
-> [!NOTE]
-> This is the intended feature set, not a claim that every feature is already implemented. The README will be updated as features are completed and tested.
-
-## Platform Support
-
-The long-term goal is to support a wide range of Minecraft server platforms.
+## Platform status
 
 | Platform | Status |
-|----------|--------|
-| Bukkit | Initial adapter |
-| Spigot | Planned |
-| Paper | Planned |
-| Folia | Planned |
-| Purpur | Planned |
-| Fabric | Planned |
-| Forge | Planned |
-| NeoForge | Planned |
-| Quilt | Planned |
+|---|---|
+| Bukkit | Initial implementation; needs runtime testing |
+| Spigot / Paper / Purpur | Expected Bukkit API compatibility; unverified |
+| Folia | Not supported; dedicated scheduler required |
+| Fabric / Forge / NeoForge / Quilt | Planned |
 | Sponge | Planned |
-| Velocity | Planned |
-| BungeeCord | Planned |
-| Waterfall | Planned |
+| Velocity / BungeeCord / Waterfall | Planned |
 | Minestom | Planned |
 
-Platform support is tracked separately because each platform has its own APIs and implementation requirements. Proxy platforms and region-threaded platforms such as Folia also need dedicated handling.
+A platform is only marked supported after its adapter is implemented, built, and tested. See [platform support](docs/PLATFORM_SUPPORT.md).
 
-**A platform should only be marked as supported once its integration has been implemented and tested.**
+## Requirements
 
-## Getting Started
+- Java 21 or newer.
+- Gradle 8.10.2 or newer.
+- Bukkit-compatible server API (currently Spigot API 1.21.4).
 
-There is no stable release available yet.
+## Build
 
-Once the first release is ready, this section will include download links and installation instructions for each supported platform.
+On Windows, run `build.bat`. With Gradle installed, run:
 
-For now, you can build and experiment with the source code.
+```bash
+gradle clean build
+```
+
+The plugin JAR is written to `platforms/bukkit/build/libs/`. GitHub Actions also builds and tests the project on pushes and pull requests.
 
 ## Commands
 
-The initial Bukkit adapter provides the following commands:
+The adapter registers `/somemaintance` and `/sm`.
 
 | Command | Description |
-|---------|-------------|
-| `/somemaintance on [reason]` | Enable maintenance mode, optionally with a reason. |
-| `/somemaintance off` | Disable maintenance mode. |
-| `/somemaintance status` | Display the current maintenance status. |
-| `/somemaintance whitelist add <player>` | Add an online player to the maintenance whitelist. |
-| `/somemaintance whitelist remove <player>` | Remove a player from the maintenance whitelist. |
+|---|---|
+| `/sm` | Show help |
+| `/sm on [reason]` | Enable maintenance |
+| `/sm on <duration> [reason]` | Enable for `30s`, `15m`, `2h`, or `1d` |
+| `/sm off` | Disable maintenance |
+| `/sm status` | Show state, reason, end time, and whitelist count |
+| `/sm whitelist add <player>` | Add an online or offline player |
+| `/sm whitelist remove <player>` | Remove a player |
+| `/sm whitelist list` | List whitelist entries |
+| `/sm reload` | Reload configuration and persisted state |
 
-Commands and behavior may change as the shared API and platform adapters develop.
+Permissions: `somemaintance.admin`, `somemaintance.bypass`, and `somemaintance.notify` (all default to operators).
 
-## Building from Source
+## Project layout
 
-### Prerequisites
+- `some-maintance-api` — platform-neutral API and immutable state.
+- `some-maintance-core` — thread-safe maintenance rules and unit tests.
+- `platforms/bukkit` — Bukkit-compatible server adapter.
+- `docs` — architecture and platform support notes.
 
-- **Java** - A JDK compatible with the project's Gradle configuration.
-- **Gradle** - Required to run the build. The repository's Windows build script uses the Gradle installation available on your PATH.
-
-### Build
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/DuckyCashy/SomeMaintance.git
-   cd SomeMaintance
-   ```
-
-2. **Build the project**
-   
-   On Windows:
-   ```bat
-   build.bat
-   ```
-
-   Or run Gradle directly:
-   ```bash
-   gradle build
-   ```
-
-Build output is generated in each module's `build/libs/` directory.
-
-> [!NOTE]
-> The project is under active development. Build requirements and module names may change as more platform integrations are added.
-
-## Project Structure
-
-SomeMaintance is designed around a shared core with separate platform adapters.
-
-| Module | Purpose |
-|--------|---------|
-| `some-maintance-api` | Platform-independent API and maintenance state definitions. |
-| `some-maintance-core` | Shared maintenance logic used by platform integrations. |
-| `platforms/` | Platform-specific implementations and entry points. |
-
-This structure keeps common behavior in one place while allowing each platform to handle its own events, commands, scheduling, and connection lifecycle.
-
-## Versioning
-
-SomeMaintance uses the following version format:
-
-`27.1`
-
-- **27** - Project version year.
-- **1** - Release number for that year.
-
-Additional versioning details may be introduced if needed as the project grows.
-
-## Contributing
-
-Contributions, bug reports, and suggestions are welcome.
-
-Before submitting a platform integration, please make sure it uses the platform's actual API and has been tested on that platform. A platform being listed in the support table does not mean its integration is complete.
-
-## Links
-
-- **GitHub:** https://github.com/DuckyCashy/SomeMaintance
-- **Issues:** https://github.com/DuckyCashy/SomeMaintance/issues
-- **Releases:** https://github.com/DuckyCashy/SomeMaintance/releases
-
----
-
-<p align="center">
-  Made for Minecraft server owners.
-</p>
+Version format: `27.1` (year.release). License: GPL-3.0.
