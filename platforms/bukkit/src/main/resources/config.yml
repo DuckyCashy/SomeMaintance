@@ -1,9 +1,38 @@
+# SomeMaintance 27.1
+# Changes take effect after /sm reload unless noted otherwise.
+# Color codes use the legacy '&' format.
+
+# Main maintenance state. These values are also updated by the plugin.
 maintenance:
   enabled: false
   reason: "The server is currently undergoing maintenance."
+  # ISO-8601 timestamp, for example: 2027-01-01T12:00:00Z. Leave empty for no end time.
   scheduled-end: ""
   enabled-at: ""
-  kick-existing: true
+
+# Behavior switches.
+behavior:
+  # Prevent non-whitelisted players from joining while maintenance is enabled.
+  block-new-joins: true
+  # Kick online players who do not have bypass permission and are not whitelisted.
+  kick-existing-on-enable: true
+  # Automatically turn maintenance off when scheduled-end is reached.
+  auto-expire: true
+  # Broadcast the expiration message to players with the notify permission.
+  notify-on-expiration: true
+  # Show the custom MOTD only while maintenance is enabled.
+  override-motd: true
+
+# Permission nodes. Change these to match your server's permission setup.
+permissions:
+  admin: "somemaintance.admin"
+  bypass: "somemaintance.bypass"
+  notify: "somemaintance.notify"
+
+# Message templates. Supports & color codes and these placeholders:
+# {reason} = maintenance reason
+# {player} = player name (where available)
+# {end} = scheduled end timestamp, or empty when no end is scheduled
 messages:
   kick: |-
     &c&lServer Maintenance
@@ -16,8 +45,23 @@ messages:
   expired: "&aMaintenance has ended."
   reloaded: "&aSomeMaintance configuration reloaded."
   no-permission: "&cYou don't have permission to do that."
+  help-header: "&6SomeMaintance &7- Commands"
+  help-on: "&e/sm on [duration] [reason] &7Enable maintenance"
+  help-off: "&e/sm off &7Disable maintenance"
+  help-status: "&e/sm status &7Show current state"
+  help-whitelist: "&e/sm whitelist <add|remove|list> [player]"
+  help-reload: "&e/sm reload &7Reload configuration and saved state"
+  whitelist-added: "&aAdded &f{player} &ato the maintenance whitelist."
+  whitelist-removed: "&aRemoved &f{player} &afrom the maintenance whitelist."
+  whitelist-usage: "&eUsage: /sm whitelist <add|remove|list> [player]"
+  whitelist-list-header: "&eMaintenance whitelist (&f{count}&e):"
+  status-line: "&eMaintenance: {status}"
+
+# Server-list MOTD shown while maintenance is enabled.
 motd:
   enabled: true
-  text: "&c&lMAINTENANCE &7| &fPlease try again later."
+  text: "&c&lMAINTENANCE &7| &f{reason}"
+
+# UUIDs are managed by /sm whitelist. Avoid editing manually unless necessary.
 whitelist:
   uuids: []
