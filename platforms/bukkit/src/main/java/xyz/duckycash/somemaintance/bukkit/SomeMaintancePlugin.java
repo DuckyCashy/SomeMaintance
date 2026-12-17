@@ -70,8 +70,9 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerLogin(PlayerLoginEvent event) {
+        if (!getConfig().getBoolean("behavior.block-new-joins", true)) return;
         Player player = event.getPlayer();
-        if (maintenance.canJoin(player.getUniqueId(), player.hasPermission("somemaintance.bypass"))) return;
+        if (maintenance.canJoin(player.getUniqueId(), player.hasPermission(permission("bypass", "somemaintance.bypass")))) return;
         event.disallow(PlayerLoginEvent.Result.KICK_OTHER,
                 format(getConfig().getString("messages.kick", "&cThe server is under maintenance."), player));
     }
@@ -79,14 +80,15 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onServerListPing(ServerListPingEvent event) {
         MaintenanceState state = maintenance.state();
-        if (!state.enabled() || !getConfig().getBoolean("motd.enabled", true)) return;
-        String motd = getConfig().getString("motd.text", "&c&lMAINTENANCE &7| &fPlease try again later.");
+        if (!state.enabled() || !getConfig().getBoolean("behavior.override-motd", true)
+                || !getConfig().getBoolean("motd.enabled", true)) return;
+        String motd = getConfig().getString("motd.text", "&c&lMAINTENANCE &7| &f{reason}");
         event.setMotd(color(motd.replace("{reason}", state.reason())));
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("somemaintance.admin")) {
+        if (!sender.hasPermission(permission("admin", "somemaintance.admin"))) {
             send(sender, "messages.no-permission");
             return true;
         }
@@ -121,17 +123,16 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
         getConfig().set("maintenance.scheduled-end", end == null ? "" : end.toString());
         saveState();
 
-        if (getConfig().getBoolean("maintenance.kick-existing", true)) {
+        if (getConfig().getBoolean("behavior.kick-existing-on-enable", true)) {
             String kick = format(getConfig().getString("messages.kick", "&cThe server is under maintenance."), null);
             for (Player online : Bukkit.getOnlinePlayers()) {
-                if (!online.hasPermission("somemaintance.bypass")
+                if (!online.hasPermission(permission("bypass", "somemaintance.bypass"))
                         && !maintenance.isWhitelisted(online.getUniqueId())) {
                     online.kickPlayer(kick);
                 }
             }
         }
-        sender.sendMessage(color(getConfig().getString("messages.enabled", "&aMaintenance enabled.")
-                .replace("{reason}", reason)));
+        sender.sendMessage(color(getConfig().getString("messages.enabled", "&aMaintenance enabled.").replace("{reason}", reason)));
     }
 
     private void disable(CommandSender sender) {
@@ -152,13 +153,13 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
 
     private void whitelist(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(color("&eUsage: /sm whitelist <add|remove|list> [player]"));
+            send(sender, "messages.whitelist-usage");
             return;
         }
         String action = args[1].toLowerCase(Locale.ROOT);
         List<String> values = new ArrayList<>(getConfig().getStringList("whitelist.uuids"));
         if (action.equals("list")) {
-            sender.sendMessage(color("&eMaintenance whitelist (&f" + values.size() + "&e):"));
+            sender.sendMessage(color(getConfig().getString("messages.whitelist-list-header", "&eMaintenance whitelist:").replace("{count}", String.valueOf(values.size()))));
             for (String value : values) {
                 try {
                     UUID id = UUID.fromString(value);
@@ -171,7 +172,7 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
             return;
         }
         if (args.length < 3 || !(action.equals("add") || action.equals("remove"))) {
-            sender.sendMessage(color("&eUsage: /sm whitelist <add|remove|list> [player]"));
+            send(sender, "messages.whitelist-usage");
             return;
         }
         @SuppressWarnings("deprecation")
@@ -182,13 +183,13 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
             if (!values.contains(id.toString())) values.add(id.toString());
             getConfig().set("whitelist.uuids", values);
             saveConfig();
-            sender.sendMessage(color("&aAdded &f" + args[2] + " &ato the maintenance whitelist."));
+            sender.sendMessage(color(getConfig().getString("messages.whitelist-added", "&aAdded {player}.").replace("{player}", args[2])));
         } else {
             maintenance.removeFromWhitelist(id);
             values.remove(id.toString());
             getConfig().set("whitelist.uuids", values);
             saveConfig();
-            sender.sendMessage(color("&aRemoved &f" + args[2] + " &afrom the maintenance whitelist."));
+            sender.sendMessage(color(getConfig().getString("messages.whitelist-removed", "&aRemoved {player}.").replace("{player}", args[2])));
         }
     }
 
@@ -200,13 +201,16 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
     }
 
     private void checkExpiration() {
+        if (!getConfig().getBoolean("behavior.auto-expire", true)) return;
         MaintenanceState state = maintenance.state();
         if (state.enabled() && state.scheduledEnd() != null
                 && !state.scheduledEnd().isAfter(Instant.now())) {
             maintenance.disable();
             saveState();
-            Bukkit.broadcast(color(getConfig().getString("messages.expired", "&aMaintenance has ended.")),
-                    "somemaintance.notify");
+            if (getConfig().getBoolean("behavior.notify-on-expiration", true)) {
+                Bukkit.broadcast(color(getConfig().getString("messages.expired", "&aMaintenance has ended.")),
+                        permission("notify", "somemaintance.notify"));
+            }
             getLogger().info("Scheduled maintenance expired; maintenance mode disabled.");
         }
     }
@@ -218,17 +222,22 @@ public final class SomeMaintancePlugin extends JavaPlugin implements Listener {
                 .replace("{end}", state.scheduledEnd() == null ? "" : state.scheduledEnd().toString()));
     }
 
+    private String permission(String key, String fallback) {
+        String configured = getConfig().getString("permissions." + key, fallback);
+        return configured == null || configured.isBlank() ? fallback : configured;
+    }
+
     private void send(CommandSender sender, String path) {
         sender.sendMessage(color(getConfig().getString(path, "")));
     }
 
     private boolean showHelp(CommandSender sender) {
-        sender.sendMessage(color("&6SomeMaintance &7- Commands"));
-        sender.sendMessage(color("&e/sm on [duration] [reason] &7Enable maintenance"));
-        sender.sendMessage(color("&e/sm off &7Disable maintenance"));
-        sender.sendMessage(color("&e/sm status &7Show current state"));
-        sender.sendMessage(color("&e/sm whitelist <add|remove|list> [player]"));
-        sender.sendMessage(color("&e/sm reload &7Reload configuration and saved state"));
+        sender.sendMessage(color(getConfig().getString("messages.help-header", "&6SomeMaintance - Commands")));
+        sender.sendMessage(color(getConfig().getString("messages.help-on", "&e/sm on [duration] [reason]")));
+        sender.sendMessage(color(getConfig().getString("messages.help-off", "&e/sm off")));
+        sender.sendMessage(color(getConfig().getString("messages.help-status", "&e/sm status")));
+        sender.sendMessage(color(getConfig().getString("messages.help-whitelist", "&e/sm whitelist <add|remove|list> [player]")));
+        sender.sendMessage(color(getConfig().getString("messages.help-reload", "&e/sm reload")));
         return true;
     }
 
