@@ -1,5 +1,15 @@
 # SomeMaintance
 
+<div align="center">
+
+[![Build](https://img.shields.io/github/actions/workflow/status/DuckyCashy/SomeMaintance/build.yml?branch=main&style=for-the-badge&label=build)](https://github.com/DuckyCashy/SomeMaintance/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/DuckyCashy/SomeMaintance?style=for-the-badge&label=release)](https://github.com/DuckyCashy/SomeMaintance/releases)
+[![License](https://img.shields.io/github/license/DuckyCashy/SomeMaintance?style=for-the-badge)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/DuckyCashy/SomeMaintance?style=for-the-badge)](https://github.com/DuckyCashy/SomeMaintance/issues)
+[![Java](https://img.shields.io/badge/Java-21%2B-orange?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net/)
+
+</div>
+
 A customizable Minecraft maintenance system with a shared core and platform adapters.
 
 > [!WARNING]
@@ -9,10 +19,10 @@ A customizable Minecraft maintenance system with a shared core and platform adap
 
 - Enable and disable maintenance without stopping the server.
 - Deny new connections while maintenance is active.
-- Permission bypass with `somemaintance.bypass`.
+- Permission bypass with configurable permission nodes.
 - UUID whitelist, including offline players.
 - Optionally kick existing non-whitelisted players when maintenance starts.
-- Configurable reason and kick messages.
+- Configurable messages, maintenance reason, and kick templates.
 - Timed maintenance and automatic expiration (`/sm on 30m reason`).
 - Configurable maintenance server-list MOTD.
 - Persist state and whitelist in `config.yml`.
@@ -68,7 +78,9 @@ The adapter registers `/somemaintance` and `/sm`.
 | `/sm whitelist list` | List whitelist entries |
 | `/sm reload` | Reload configuration and persisted state |
 
-Permissions: `somemaintance.admin`, `somemaintance.bypass`, and `somemaintance.notify` (all default to operators).
+## Configuration
+
+The generated `config.yml` is organized into `maintenance`, `behavior`, `permissions`, `messages`, `motd`, and `whitelist` sections. It includes comments and configurable permission nodes, feature toggles, text templates, and placeholders such as `{reason}`, `{player}`, and `{end}`. See the default [config.yml](platforms/bukkit/src/main/resources/config.yml).
 
 ## Project layout
 
