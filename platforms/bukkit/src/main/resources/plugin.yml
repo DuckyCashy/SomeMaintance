@@ -1,0 +1,22 @@
+name: SomeMaintance
+version: 27.1
+main: xyz.duckycash.somemaintance.bukkit.SomeMaintancePlugin
+api-version: '1.21'
+author: Duckycash
+description: Customizable Minecraft maintenance mode.
+commands:
+  somemaintance:
+    description: Manage server maintenance mode.
+    usage: /somemaintance <on|off|status|whitelist|reload|help>
+    aliases: [sm]
+    permission: somemaintance.admin
+permissions:
+  somemaintance.admin:
+    description: Allows managing maintenance mode.
+    default: op
+  somemaintance.bypass:
+    description: Allows joining during maintenance.
+    default: op
+  somemaintance.notify:
+    description: Receives maintenance expiration notifications.
+    default: op
